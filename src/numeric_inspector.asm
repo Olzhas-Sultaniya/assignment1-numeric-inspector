@@ -42,7 +42,8 @@ section .text
 global main
 
 main:
-    mov rbp, rsp                    ; align frame pointer for SASM debugger
+    push rbp                        ; preserve non-volatile RBP (Windows x64 ABI)
+    mov  rbp, rsp                   ; establish stack frame pointer (16-byte aligned RSP)
 
     ; -------------------------------------------------------------------------
     ; Part B, Task 1: Load values from memory into 64-bit registers
@@ -59,12 +60,12 @@ main:
     ; Part B, Task 2: Store loaded register values into separate .bss slots
     ; (x86-64 cannot move memory-to-memory directly; registers act as bridge)
     ; -------------------------------------------------------------------------
-    mov [stored_byte], rax          ; store 0x2A (42)
-    mov [stored_word], rcx          ; store 0x1234 (4660)
-    mov [stored_dword], rdx         ; store 0x12345678 (305419896)
-    mov [stored_qword], r8          ; store 0x1122334455667788
-    mov [stored_first], r9          ; store 125
-    mov [stored_second], r10        ; store 8
+    mov qword [stored_byte], rax    ; store 0x2A (42)
+    mov qword [stored_word], rcx    ; store 0x1234 (4660)
+    mov qword [stored_dword], rdx   ; store 0x12345678 (305419896)
+    mov qword [stored_qword], r8    ; store 0x1122334455667788
+    mov qword [stored_first], r9    ; store 125
+    mov qword [stored_second], r10  ; store 8
 
     ; -------------------------------------------------------------------------
     ; Part C: Basic Arithmetic Operations (R9 = 125, R10 = 8)
@@ -73,29 +74,30 @@ main:
     ; 1. Addition (ADD): 125 + 8 = 133
     mov rax, r9
     add rax, r10                    ; RAX = 133 (0x85)
-    mov [sum_result], rax
+    mov qword [sum_result], rax
 
     ; 2. Subtraction (SUB): 125 - 8 = 117
     mov rax, r9
     sub rax, r10                    ; RAX = 117 (0x75)
-    mov [diff_result], rax
+    mov qword [diff_result], rax
 
     ; 3. Multiplication (IMUL): 125 * 8 = 1000
     mov rax, r9
     imul rax, r10                   ; RAX = 1000 (0x3E8)
-    mov [prod_result], rax
+    mov qword [prod_result], rax
 
     ; 4. Unsigned Division (DIV): 125 / 8 -> Quotient: 15, Remainder: 5
     mov rax, r9                     ; low 64 bits of 128-bit dividend RDX:RAX
     xor rdx, rdx                    ; clear high 64 bits (RDX = 0) before DIV
     div r10                         ; RAX = quotient (15), RDX = remainder (5)
-    mov [quot_result], rax
-    mov [rem_result], rdx
+    mov qword [quot_result], rax
+    mov qword [rem_result], rdx
 
     ; 5. Signed Arithmetic: (-37) + 8 = -29
     mov r11, qword [signed_number]  ; load -37 (0xFFFFFFFFFFFFFFDB)
     add r11, r10                    ; R11 = -29 (0xFFFFFFFFFFFFFFE3)
-    mov [signed_result], r11
+    mov qword [signed_result], r11
 
     xor rax, rax                    ; return 0 (exit success)
+    pop rbp                         ; restore non-volatile RBP
     ret
