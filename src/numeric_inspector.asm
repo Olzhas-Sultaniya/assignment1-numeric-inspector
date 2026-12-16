@@ -30,6 +30,14 @@ section .bss
     stored_first  resq 1
     stored_second resq 1
 
+    ; Part C: Uninitialized 64-bit storage for arithmetic results
+    sum_result    resq 1
+    diff_result   resq 1
+    prod_result   resq 1
+    quot_result   resq 1
+    rem_result    resq 1
+    signed_result resq 1
+
 section .text
 global main
 
@@ -57,6 +65,37 @@ main:
     mov [stored_qword], r8          ; store 0x1122334455667788
     mov [stored_first], r9          ; store 125
     mov [stored_second], r10        ; store 8
+
+    ; -------------------------------------------------------------------------
+    ; Part C: Basic Arithmetic Operations (R9 = 125, R10 = 8)
+    ; -------------------------------------------------------------------------
+
+    ; 1. Addition (ADD): 125 + 8 = 133
+    mov rax, r9
+    add rax, r10                    ; RAX = 133 (0x85)
+    mov [sum_result], rax
+
+    ; 2. Subtraction (SUB): 125 - 8 = 117
+    mov rax, r9
+    sub rax, r10                    ; RAX = 117 (0x75)
+    mov [diff_result], rax
+
+    ; 3. Multiplication (IMUL): 125 * 8 = 1000
+    mov rax, r9
+    imul rax, r10                   ; RAX = 1000 (0x3E8)
+    mov [prod_result], rax
+
+    ; 4. Unsigned Division (DIV): 125 / 8 -> Quotient: 15, Remainder: 5
+    mov rax, r9                     ; low 64 bits of 128-bit dividend RDX:RAX
+    xor rdx, rdx                    ; clear high 64 bits (RDX = 0) before DIV
+    div r10                         ; RAX = quotient (15), RDX = remainder (5)
+    mov [quot_result], rax
+    mov [rem_result], rdx
+
+    ; 5. Signed Arithmetic: (-37) + 8 = -29
+    mov r11, qword [signed_number]  ; load -37 (0xFFFFFFFFFFFFFFDB)
+    add r11, r10                    ; R11 = -29 (0xFFFFFFFFFFFFFFE3)
+    mov [signed_result], r11
 
     xor rax, rax                    ; return 0 (exit success)
     ret
