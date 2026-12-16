@@ -11,7 +11,7 @@ Implemented functionality:
 - Reservation of uninitialized 64-bit storage slots (`resq`) in `.bss`.
 - Register loading with explicit zero-extension (`MOVZX`) for 8-bit and 16-bit values, implicit 32-to-64-bit zero-extension (`mov edx, dword [...]`), and direct 64-bit `MOV` transfers.
 - Register-mediated memory-to-memory copying from `.data` variables into separate `.bss` variables.
-- Unsigned arithmetic (`ADD`, `SUB`, `IMUL`, `DIV`) on `125` and `8`, plus signed addition (`-37 + 8 = -29`), with all outputs stored in `.bss` and verified inside the SASM/GDB debugger.
+- Core integer arithmetic (`ADD`, `SUB`, signed `IMUL`, and unsigned `DIV`) on `125` and `8`, plus signed addition (`-37 + 8 = -29`), with all outputs stored in `.bss` and verified inside the SASM/GDB debugger.
 
 ---
 
@@ -31,7 +31,7 @@ Implemented functionality:
 ### Program Entry Point
 - `default rel` directs NASM to encode memory references using RIP-relative addressing, which is standard for 64-bit Windows (`win64`) executables.
 - `global main` exports the `main` symbol so the MinGW C runtime startup code can link to and invoke it.
-- `main:` defines the entry label, beginning with `mov rbp, rsp` to align the frame pointer for SASM debugger inspection and ending with `xor rax, rax` followed by `ret` to return exit status `0`.
+- `main:` defines the entry label, beginning with `push rbp` and `mov rbp, rsp` to preserve non-volatile `RBP` (Windows x64 ABI) and establish a 16-byte aligned stack frame, and ending with `xor rax, rax`, `pop rbp`, and `ret` to restore `RBP` and return exit status `0`.
 
 ### Role of CPU Registers and Memory
 - **CPU Registers** (`RAX`, `RCX`, `RDX`, `R8`–`R11`, `RIP`, `RBP`, `RSP`) are ultra-fast 64-bit storage cells inside the processor core. Arithmetic and logic instructions operate directly on registers, and x86-64 cannot copy directly from one memory address to another in a single `MOV` instruction—a register must serve as the intermediate carrier.
@@ -45,7 +45,7 @@ Implemented functionality:
 
 | Symbol | Directive | Size (Bytes / Bits) | Initial Value (Dec) | Initial Value (Hex) | Section |
 | :--- | :---: | :---: | ---: | :--- | :---: |
-| `MULTIPLIER` | `equ` | 0 bytes (compile-time) | `3` | `0x3` | Preprocessor |
+| `MULTIPLIER` | `equ` | 0 bytes (assembly-time) | `3` | `0x3` | Assembler symbol |
 | `byte_value` | `db` | 1 byte / 8 bits | `42` | `0x2A` | `.data` |
 | `word_value` | `dw` | 2 bytes / 16 bits | `4660` | `0x1234` | `.data` |
 | `dword_value` | `dd` | 4 bytes / 32 bits | `305419896` | `0x12345678` | `.data` |
@@ -55,7 +55,7 @@ Implemented functionality:
 | `signed_number` | `dq` | 8 bytes / 64 bits | `-37` | `0xFFFFFFFFFFFFFFDB` | `.data` |
 
 - **Difference between `db`, `dw`, `dd`, and `dq`:** They allocate initialized storage in memory of **1 byte (8 bits)** (`db` — Define Byte), **2 bytes (16 bits)** (`dw` — Define Word), **4 bytes (32 bits)** (`dd` — Define Doubleword), and **8 bytes (64 bits)** (`dq` — Define Quadword), respectively.
-- **Variable vs. Constant in NASM:** A variable (e.g., `first_number dq 125`) occupies real bytes in `.data` or `.bss`, has a runtime memory address, and can be read or modified during execution. A constant defined with `equ` (e.g., `MULTIPLIER equ 3`) is a pure assembler-time text/numeric substitution: it occupies **0 bytes** in memory, has no address, and cannot be changed at runtime.
+- **Variable vs. Constant in NASM:** A variable (e.g., `first_number dq 125`) occupies real bytes in `.data` or `.bss`, has a runtime memory address, and can be read or modified during execution. A constant defined with `equ` (e.g., `MULTIPLIER equ 3`) is a pure assembly-time numeric symbol definition: it occupies **0 bytes** in memory, has no address, and cannot be changed at runtime.
 
 ### Binary and Hexadecimal Representations of Selected Values
 
@@ -144,7 +144,7 @@ In x86-64 little-endian byte ordering, the **least significant byte (LSB)** is s
 - **`movzx rax, byte [byte_value]`** and **`movzx rcx, word [word_value]`** load 8-bit and 16-bit `.data` values into 64-bit registers while clearing upper bits to avoid stale data.
 - **`mov edx, dword [dword_value]`** loads the 32-bit value `0x12345678` into `EDX`, which in x86-64 automatically zero-extends bits `32–63` of `RDX`.
 - **`mov r8, qword [qword_value]`**, **`mov r9, qword [first_number]`**, and **`mov r10, qword [second_number]`** load full 64-bit values using memory operands (`[label]`) into register operands.
-- **`mov [stored_*], reg`** stores each loaded register value into its dedicated 64-bit `.bss` variable, demonstrating that registers act as the bridge between separate memory locations.
+- **`mov qword [stored_*], reg`** stores each loaded register value into its dedicated 64-bit `.bss` variable, demonstrating that registers act as the bridge between separate memory locations.
 
 ### Arithmetic Instructions
 - **`ADD` (`add rax, r10`)**: Computes `125 + 8 = 133` (`0x85`) and stores the result in `sum_result`.
