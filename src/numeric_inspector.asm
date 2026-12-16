@@ -22,13 +22,41 @@ section .data
     signed_number dq -37                    ; 8 bytes (64 bits) = 0xFFFFFFFFFFFFFFDB (two's complement)
 
 section .bss
-    ; Uninitialized storage variables will be reserved here (Part B & Part C)
+    ; Part B, Task 2: Uninitialized 64-bit storage for loaded values
+    stored_byte   resq 1
+    stored_word   resq 1
+    stored_dword  resq 1
+    stored_qword  resq 1
+    stored_first  resq 1
+    stored_second resq 1
 
 section .text
 global main
 
 main:
     mov rbp, rsp                    ; align frame pointer for SASM debugger
+
+    ; -------------------------------------------------------------------------
+    ; Part B, Task 1: Load values from memory into 64-bit registers
+    ; (Memory operands [label] are loaded into CPU register operands)
+    ; -------------------------------------------------------------------------
+    movzx rax, byte [byte_value]    ; zero-extend 8-bit 0x2A -> 64-bit RAX
+    movzx rcx, word [word_value]    ; zero-extend 16-bit 0x1234 -> 64-bit RCX
+    mov   edx, dword [dword_value]  ; 32-bit write implicitly zero-extends RDX
+    mov   r8, qword [qword_value]   ; load 64-bit 0x1122334455667788 into R8
+    mov   r9, qword [first_number]  ; load 64-bit 125 (0x7D) into R9
+    mov   r10, qword [second_number]; load 64-bit 8 (0x08) into R10
+
+    ; -------------------------------------------------------------------------
+    ; Part B, Task 2: Store loaded register values into separate .bss slots
+    ; (x86-64 cannot move memory-to-memory directly; registers act as bridge)
+    ; -------------------------------------------------------------------------
+    mov [stored_byte], rax          ; store 0x2A (42)
+    mov [stored_word], rcx          ; store 0x1234 (4660)
+    mov [stored_dword], rdx         ; store 0x12345678 (305419896)
+    mov [stored_qword], r8          ; store 0x1122334455667788
+    mov [stored_first], r9          ; store 125
+    mov [stored_second], r10        ; store 8
 
     xor rax, rax                    ; return 0 (exit success)
     ret
